@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistem Penilaian CPL Berbasis OBE</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,sans-serif;background:#f5f5f0;color:#1a1a18;font-size:14px;line-height:1.6}
+  header{background:#fff;border-bottom:1px solid #e0e0d8;padding:16px 24px;position:sticky;top:0;z-index:100;display:flex;align-items:center;gap:16px}
+  .logo{width:36px;height:36px;border-radius:8px;background:#0F6E56;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:14px;flex-shrink:0}
+  .header-info h1{font-size:16px;font-weight:600;color:#1a1a18}
+  .header-info p{font-size:12px;color:#666;margin:0}
+  .header-badge{margin-left:auto;background:#EAF3DE;color:#3B6D11;padding:4px 12px;border-radius:20px;font-size:12px;font-weight:500}
+  nav{display:flex;gap:0;background:#fff;border-bottom:1px solid #e0e0d8;padding:0 24px}
+  .nav-btn{padding:12px 20px;font-size:13px;cursor:pointer;color:#666;border:none;border-bottom:2px solid transparent;background:none;transition:.2s}
+  .nav-btn:hover{color:#1a1a18}
+  .nav-btn.active{color:#0F6E56;border-bottom:2px solid #0F6E56;font-weight:500}
+  main{max-width:1100px;margin:0 auto;padding:24px}
+  .panel{display:none}
+  .panel.active{display:block}
+  .metric-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:24px}
+  .metric-card{background:#fff;border:1px solid #e0e0d8;border-radius:12px;padding:16px 20px}
+  .metric-label{font-size:11px;font-weight:500;color:#888;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
+  .metric-value{font-size:26px;font-weight:600;color:#1a1a18}
+  .metric-sub{font-size:11px;color:#aaa;margin-top:2px}
+  .sec{font-size:11px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:.06em;margin:0 0 12px}
+  .cpl-card{background:#fff;border:1px solid #e0e0d8;border-radius:12px;padding:16px 20px;margin-bottom:10px}
+  .cpl-header{display:flex;align-items:flex-start;gap:10px;margin-bottom:10px}
+  .badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:6px;font-size:11px;font-weight:600}
+  .badge-info{background:#e6f1fb;color:#0c447c}
+  .badge-success{background:#eaf3de;color:#27500a}
+  .badge-danger{background:#fcebeb;color:#791f1f}
+  .badge-warning{background:#faeeda;color:#633806}
+  .badge-neutral{background:#f1efe8;color:#444441}
+  .badge-teal{background:#E1F5EE;color:#085041}
+  .progress-wrap{background:#f1efe8;border-radius:4px;height:6px;flex:1;overflow:hidden}
+  .progress-fill{height:100%;border-radius:4px;transition:width .4s}
+  .progress-row{display:flex;align-items:center;gap:10px}
+  .progress-label{font-size:12px;color:#888;min-width:90px}
+  .progress-pct{font-size:13px;font-weight:600;min-width:36px;text-align:right}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;padding:9px 10px;font-weight:600;font-size:11px;color:#888;border-bottom:1px solid #e0e0d8;white-space:nowrap;background:#fafafa}
+  td{padding:8px 10px;border-bottom:1px solid #f0f0e8;vertical-align:middle}
+  tr:hover td{background:#fafaf5}
+  tr:last-child td{border-bottom:none}
+  input[type=number]{width:58px;padding:4px 6px;font-size:12px;text-align:center;border:1px solid #ddd;border-radius:6px;background:#fff}
+  input[type=number]:focus{outline:none;border-color:#1D9E75}
+  button.primary{background:#0F6E56;color:#fff;border:none;padding:9px 20px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;transition:.2s}
+  button.primary:hover{background:#1D9E75}
+  .chart-wrap{position:relative;width:100%;margin-top:16px}
+  .legend{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:8px;font-size:12px;color:#666}
+  .legdot{width:10px;height:10px;border-radius:2px;display:inline-block;margin-right:5px;vertical-align:middle}
+  .info-box{background:#e6f1fb;border:1px solid #b5d4f4;border-radius:10px;padding:14px 18px;margin-bottom:20px;font-size:13px;color:#185fa5}
+  .table-wrap{overflow-x:auto;background:#fff;border:1px solid #e0e0d8;border-radius:12px}
+  .section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .peta-card{background:#fff;border:1px solid #e0e0d8;border-radius:12px;padding:16px 20px;margin-bottom:10px}
+  .peta-header{display:flex;align-items:flex-start;gap:10px;margin-bottom:10px}
+  .cpmk-badge{background:#f1efe8;color:#2C2C2A;padding:3px 10px;border-radius:6px;font-size:12px;font-weight:600;white-space:nowrap}
+  .divider{border-top:1px solid #f0f0e8;padding-top:10px;margin-top:8px}
+  .tag-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .formula-box{background:#fafaf5;border:1px solid #e0e0d8;border-radius:8px;padding:12px 16px;font-size:12px;color:#444;margin-top:12px}
+  .formula-box code{background:#f0f0e8;padding:2px 5px;border-radius:4px;font-family:monospace;font-size:11px}
+  .summary-row td{background:#f5f5f0;font-weight:600}
+  @media(max-width:600px){
+    header{padding:12px 16px} main{padding:16px} nav{padding:0 12px} .nav-btn{padding:10px 14px;font-size:12px}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">OBE</div>
+  <div class="header-info">
+    <h1>Sistem Penilaian Capaian Pembelajaran Lulusan</h1>
+    <p>Universitas Ngudi Waluyo · S1 Ilmu Keolahragaan · Berbasis Outcome Based Education</p>
+  </div>
+  <span class="header-badge">2024/2025 Genap</span>
+</header>
+
+<nav>
+  <button class="nav-btn active" onclick="sw('dashboard',this)">Dashboard</button>
+  <button class="nav-btn" onclick="sw('input',this)">Input Nilai</button>
+  <button class="nav-btn" onclick="sw('laporan',this)">Laporan CPL</button>
+  <button class="nav-btn" onclick="sw('peta',this)">Peta CPMK-CPL</button>
+  <button class="nav-btn" onclick="sw('panduan',this)">Panduan OBE</button>
+</nav>
+
+<main>
+
+<!-- ===================== DASHBOARD ===================== -->
+<div id="p-dashboard" class="panel active">
+  <div class="metric-grid">
+    <div class="metric-card">
+      <div class="metric-label">Total Mahasiswa</div>
+      <div class="metric-value">10</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Jumlah CPL</div>
+      <div class="metric-value">3</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Rata-rata Ketercapaian</div>
+      <div class="metric-value" id="m-avg">–</div>
+      <div class="metric-sub">target kelas ≥ 75%</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">CPL Kelas Tercapai</div>
+      <div class="metric-value" id="m-ok">–</div>
+      <div class="metric-sub">dari 3 CPL</div>
+    </div>
+  </div>
+
+  <p class="sec">Ketercapaian CPL Kelas</p>
+  <div id="cpl-dash"></div>
+
+  <div style="margin-top:24px">
+    <div class="section-header">
+      <p class="sec" style="margin:0">Distribusi Nilai CPL per Mahasiswa</p>
+      <div class="legend" id="dash-leg"></div>
+    </div>
+    <div class="chart-wrap" style="height:240px"><canvas id="dashC" role="img" aria-label="Grafik nilai CPL per mahasiswa"></canvas></div>
+  </div>
+</div>
+
+<!-- ===================== INPUT NILAI ===================== -->
+<div id="p-input" class="panel">
+  <div class="info-box">
+    Masukkan nilai (0–100) pada setiap komponen penilaian. Nilai CPMK akan terhitung otomatis. Klik <strong>Hitung &amp; Perbarui</strong> untuk memperbarui laporan.
+  </div>
+  <p class="sec">Input Nilai Komponen Penilaian</p>
+  <div class="table-wrap">
+    <table>
+      <thead id="input-head"></thead>
+      <tbody id="input-body"></tbody>
+    </table>
+  </div>
+  <div style="margin-top:16px;display:flex;gap:12px;align-items:center">
+    <button class="primary" onclick="recalc();sw('laporan',document.querySelectorAll('.nav-btn')[2])">Hitung &amp; Perbarui Laporan</button>
+    <span style="font-size:12px;color:#888">Perubahan nilai akan langsung terhitung pada kolom CPMK</span>
+  </div>
+</div>
+
+<!-- ===================== LAPORAN ===================== -->
+<div id="p-laporan" class="panel">
+  <p class="sec">Rekapitulasi Nilai CPL per Mahasiswa</p>
+  <div class="table-wrap" style="margin-bottom:24px">
+    <table id="lap-tbl"></table>
+  </div>
+
+  <div class="section-header">
+    <p class="sec" style="margin:0">Grafik Perbandingan Nilai CPL</p>
+    <div class="legend" id="lap-leg"></div>
+  </div>
+  <div class="chart-wrap" style="height:240px"><canvas id="lapC" role="img" aria-label="Grafik nilai CPL per mahasiswa"></canvas></div>
+
+  <div style="margin-top:24px">
+    <p class="sec">Grafik Ketercapaian CPL Kelas (%)</p>
+    <div class="chart-wrap" style="height:200px"><canvas id="achC" role="img" aria-label="Grafik ketercapaian CPL kelas"></canvas></div>
+  </div>
+</div>
+
+<!-- ===================== PETA CPMK-CPL ===================== -->
+<div id="p-peta" class="panel">
+  <div class="info-box">
+    Peta ini menampilkan relasi antara <strong>CPMK</strong> (Capaian Pembelajaran Mata Kuliah) dengan <strong>CPL</strong> (Capaian Pembelajaran Lulusan), beserta komponen penilaian dan pembobotannya.
+  </div>
+  <p class="sec">Relasi CPMK → CPL → Komponen Penilaian</p>
+  <div id="peta-wrap"></div>
+
+  <div style="margin-top:20px">
+    <p class="sec">Bobot CPMK terhadap Nilai Akhir</p>
+    <div class="chart-wrap" style="height:160px"><canvas id="petaC" role="img" aria-label="Bobot CPMK"></canvas></div>
+  </div>
+</div>
+
+<!-- ===================== PANDUAN OBE ===================== -->
+<div id="p-panduan" class="panel">
+  <div class="info-box" style="background:#E1F5EE;border-color:#5DCAA5;color:#085041">
+    Panduan singkat penggunaan sistem penilaian berbasis <strong>Outcome Based Education (OBE)</strong> untuk Program Studi Ilmu Keolahragaan.
+  </div>
+
+  <div class="cpl-card">
+    <h2 style="font-size:15px;font-weight:600;margin-bottom:8px;color:#1a1a18">Kerangka OBE dalam Sistem Ini</h2>
+    <p style="font-size:13px;color:#555;margin-bottom:12px">Sistem ini mengikuti hierarki penilaian OBE: CPL → CPMK → Komponen Penilaian (Assessment)</p>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px">
+      <span class="badge badge-info" style="font-size:12px;padding:6px 14px">CPL (Lulusan)</span>
+      <span style="color:#aaa">←</span>
+      <span class="badge badge-teal" style="font-size:12px;padding:6px 14px">CPMK (Mata Kuliah)</span>
+      <span style="color:#aaa">←</span>
+      <span class="badge badge-neutral" style="font-size:12px;padding:6px 14px">Komponen Penilaian</span>
+    </div>
+  </div>
+
+  <div class="cpl-card" style="margin-top:12px">
+    <h2 style="font-size:15px;font-weight:600;margin-bottom:12px">Rumus Perhitungan</h2>
+    <p style="font-size:13px;color:#555;margin-bottom:8px"><strong>1. Nilai CPMK</strong> = rata-rata tertimbang komponen penilaian yang memetakan ke CPMK tersebut</p>
+    <div class="formula-box">
+      <code>Nilai_CPMK = Σ (Bobot_Komponen × Nilai_Komponen)</code>
+    </div>
+    <p style="font-size:13px;color:#555;margin:12px 0 8px"><strong>2. Nilai CPL</strong> = rata-rata tertimbang CPMK yang berkontribusi ke CPL tersebut</p>
+    <div class="formula-box">
+      <code>Nilai_CPL = Σ (Bobot_CPMK × Kontribusi_ke_CPL × Nilai_CPMK) / Σ (Bobot_CPMK × Kontribusi_ke_CPL)</code>
+    </div>
+    <p style="font-size:13px;color:#555;margin:12px 0 8px"><strong>3. Ketercapaian CPL Kelas (%)</strong></p>
+    <div class="formula-box">
+      <code>Ketercapaian_CPL (%) = (Jumlah mahasiswa dengan Nilai_CPL ≥ 65) / Total Mahasiswa × 100%</code>
+    </div>
+    <p style="font-size:13px;color:#555;margin:12px 0 8px"><strong>4. CPL Dinyatakan Tercapai</strong> jika ketercapaian kelas ≥ 75%</p>
+  </div>
+
+  <div class="cpl-card" style="margin-top:12px">
+    <h2 style="font-size:15px;font-weight:600;margin-bottom:10px">Kode Huruf Mutu</h2>
+    <div style="display:flex;flex-wrap:wrap;gap:8px">
+      <span class="badge badge-success">A ≥ 85</span>
+      <span class="badge badge-teal">B 75–84</span>
+      <span class="badge badge-neutral">C 65–74</span>
+      <span class="badge badge-warning">D 55–64</span>
+      <span class="badge badge-danger">E &lt; 55</span>
+    </div>
+  </div>
+
+  <div class="cpl-card" style="margin-top:12px">
+    <h2 style="font-size:15px;font-weight:600;margin-bottom:10px">Cara Menggunakan Sistem</h2>
+    <ol style="font-size:13px;color:#555;padding-left:18px;display:flex;flex-direction:column;gap:6px">
+      <li>Buka tab <strong>Input Nilai</strong> dan masukkan nilai setiap komponen penilaian untuk setiap mahasiswa</li>
+      <li>Nilai CPMK akan terhitung otomatis saat Anda menginput</li>
+      <li>Klik <strong>Hitung & Perbarui Laporan</strong> untuk meregenerasi semua laporan dan grafik</li>
+      <li>Lihat hasil per mahasiswa di tab <strong>Laporan CPL</strong></li>
+      <li>Pantau ketercapaian kelas di tab <strong>Dashboard</strong></li>
+      <li>Lihat struktur relasi CPL-CPMK di tab <strong>Peta CPMK-CPL</strong></li>
+    </ol>
+  </div>
+</div>
+
+</main>
+
+<script>
+// ===================== DATA =====================
+const MATA_KULIAH = { nama: 'Statistika Olahraga', kode: 'IKO401', sks: 2, semester: 4 };
+const TARGET_KLS = 75;    // % mahasiswa harus lulus CPL
+const TARGET_LULUS = 65;  // nilai minimum CPL dianggap lulus
+
+const cpls = [
+  { id: 'CPL-1', desk: 'Menguasai konsep dasar statistika dalam konteks ilmu keolahragaan (S, P)' },
+  { id: 'CPL-2', desk: 'Mampu menganalisis data olahraga menggunakan metode statistika yang tepat (KK)' },
+  { id: 'CPL-3', desk: 'Mampu mengkomunikasikan hasil analisis data penelitian olahraga secara ilmiah (KU)' },
+];
+
+const cpmks = [
+  { id: 'CPMK-1', desk: 'Memahami jenis data dan skala pengukuran dalam olahraga', bk: 0.20,
+    map: [{ c: 'CPL-1', b: 1.0 }] },
+  { id: 'CPMK-2', desk: 'Menghitung statistik deskriptif dari data atlet', bk: 0.30,
+    map: [{ c: 'CPL-1', b: 0.4 }, { c: 'CPL-2', b: 0.6 }] },
+  { id: 'CPMK-3', desk: 'Melakukan uji hipotesis dan analisis parametrik data olahraga', bk: 0.30,
+    map: [{ c: 'CPL-2', b: 1.0 }] },
+  { id: 'CPMK-4', desk: 'Menyusun laporan analisis data penelitian olahraga', bk: 0.20,
+    map: [{ c: 'CPL-3', b: 1.0 }] },
+];
+
+const asms = [
+  { id: 'A1', cpmk: 'CPMK-1', nama: 'Quiz-1', bk: 0.30 },
+  { id: 'A2', cpmk: 'CPMK-1', nama: 'UTS',    bk: 0.70 },
+  { id: 'A3', cpmk: 'CPMK-2', nama: 'Tugas',  bk: 0.40 },
+  { id: 'A4', cpmk: 'CPMK-2', nama: 'UTS',    bk: 0.60 },
+  { id: 'A5', cpmk: 'CPMK-3', nama: 'Tugas',  bk: 0.40 },
+  { id: 'A6', cpmk: 'CPMK-3', nama: 'UAS',    bk: 0.60 },
+  { id: 'A7', cpmk: 'CPMK-4', nama: 'Laporan',    bk: 0.50 },
+  { id: 'A8', cpmk: 'CPMK-4', nama: 'Presentasi', bk: 0.50 },
+];
+
+const mhss = [
+  { nim: '2401001', nama: 'Agus Prasetyo' },
+  { nim: '2401002', nama: 'Budi Santoso' },
+  { nim: '2401003', nama: 'Citra Dewi' },
+  { nim: '2401004', nama: 'Dian Rahayu' },
+  { nim: '2401005', nama: 'Eko Wibowo' },
+  { nim: '2401006', nama: 'Fitri Handayani' },
+  { nim: '2401007', nama: 'Gunawan Setiawan' },
+  { nim: '2401008', nama: 'Hesti Pertiwi' },
+  { nim: '2401009', nama: 'Irfan Maulana' },
+  { nim: '2401010', nama: 'Joko Susilo' },
+];
+
+const nd = {
+  '2401001': { A1:80, A2:75, A3:78, A4:72, A5:70, A6:68, A7:75, A8:72 },
+  '2401002': { A1:65, A2:60, A3:55, A4:58, A5:50, A6:48, A7:55, A8:52 },
+  '2401003': { A1:90, A2:88, A3:85, A4:87, A5:84, A6:86, A7:88, A8:85 },
+  '2401004': { A1:70, A2:68, A3:72, A4:70, A5:68, A6:65, A7:70, A8:68 },
+  '2401005': { A1:55, A2:50, A3:48, A4:45, A5:55, A6:52, A7:50, A8:48 },
+  '2401006': { A1:85, A2:82, A3:80, A4:83, A5:78, A6:80, A7:82, A8:79 },
+  '2401007': { A1:75, A2:78, A3:76, A4:74, A5:72, A6:75, A7:77, A8:74 },
+  '2401008': { A1:60, A2:63, A3:65, A4:62, A5:58, A6:60, A7:62, A8:60 },
+  '2401009': { A1:88, A2:85, A3:82, A4:84, A5:86, A6:88, A7:84, A8:82 },
+  '2401010': { A1:72, A2:70, A3:68, A4:65, A5:70, A6:68, A7:66, A8:65 },
+};
+
+// ===================== KALKULASI =====================
+function calcCPMK(nim) {
+  const r = {};
+  cpmks.forEach(ck => {
+    r[ck.id] = asms
+      .filter(a => a.cpmk === ck.id)
+      .reduce((s, a) => s + (nd[nim][a.id] || 0) * a.bk, 0);
+  });
+  return r;
+}
+
+function calcCPL(nim) {
+  const nc = calcCPMK(nim);
+  const r = {};
+  cpls.forEach(c => {
+    let ws = 0, tb = 0;
+    cpmks.forEach(ck => {
+      const m = ck.map.find(x => x.c === c.id);
+      if (m) { ws += nc[ck.id] * ck.bk * m.b; tb += ck.bk * m.b; }
+    });
+    r[c.id] = tb > 0 ? Math.round(ws / tb * 10) / 10 : 0;
+  });
+  return r;
+}
+
+function calcNA(nim) {
+  const nc = calcCPMK(nim);
+  return Math.round(cpmks.reduce((s, ck) => s + nc[ck.id] * ck.bk, 0) * 10) / 10;
+}
+
+function classAch() {
+  const cnt = {}; cpls.forEach(c => cnt[c.id] = 0);
+  mhss.forEach(m => {
+    const nc = calcCPL(m.nim);
+    cpls.forEach(c => { if (nc[c.id] >= TARGET_LULUS) cnt[c.id]++; });
+  });
+  const p = {};
+  cpls.forEach(c => p[c.id] = Math.round(cnt[c.id] / mhss.length * 100));
+  return p;
+}
+
+function grade(n) { return n >= 85 ? 'A' : n >= 75 ? 'B' : n >= 65 ? 'C' : n >= 55 ? 'D' : 'E'; }
+function bc(n, t) { return n >= t + 10 ? 'badge-success' : n >= t ? 'badge-warning' : 'badge-danger'; }
+function fc(pct) { return pct >= TARGET_KLS ? '#1D9E75' : pct >= TARGET_KLS * 0.8 ? '#BA7517' : '#A32D2D'; }
+function fmtN(n) { return Number.isInteger(n) ? n : n.toFixed(1); }
+
+// ===================== RENDER DASHBOARD =====================
+let dChart = null, lChart = null, achChart = null, petaChart = null;
+
+function renderDash() {
+  const ach = classAch();
+  const avg = Math.round(Object.values(ach).reduce((a, b) => a + b, 0) / cpls.length);
+  const ok = Object.values(ach).filter(v => v >= TARGET_KLS).length;
+  document.getElementById('m-avg').textContent = avg + '%';
+  document.getElementById('m-ok').textContent = ok + ' / ' + cpls.length;
+
+  let html = '';
+  cpls.forEach(c => {
+    const p = ach[c.id]; const col = fc(p); const reached = p >= TARGET_KLS;
+    html += `<div class="cpl-card">
+      <div class="cpl-header">
+        <span class="badge badge-info" style="flex-shrink:0">${c.id}</span>
+        <p style="font-size:13px;margin:0;flex:1">${c.desk}</p>
+        <span class="badge ${reached ? 'badge-success' : 'badge-danger'}" style="flex-shrink:0;margin-left:8px">${reached ? 'Tercapai' : 'Belum Tercapai'}</span>
+      </div>
+      <div class="progress-row">
+        <span class="progress-label">Ketercapaian</span>
+        <div class="progress-wrap"><div class="progress-fill" style="width:${p}%;background:${col}"></div></div>
+        <span class="progress-pct" style="color:${col}">${p}%</span>
+      </div>
+      <p style="font-size:11px;color:#aaa;margin-top:4px;padding-left:90px">Target: ${TARGET_KLS}% mahasiswa dengan nilai CPL ≥ ${TARGET_LULUS}</p>
+    </div>`;
+  });
+  document.getElementById('cpl-dash').innerHTML = html;
+
+  const colors = ['#1D9E75', '#378ADD', '#BA7517'];
+  const labels = mhss.map(m => m.nama.split(' ')[0]);
+  const datasets = cpls.map((c, i) => ({
+    label: c.id,
+    data: mhss.map(m => parseFloat(calcCPL(m.nim)[c.id].toFixed(1))),
+    backgroundColor: colors[i] + 'aa', borderColor: colors[i], borderWidth: 1.5, borderRadius: 4
+  }));
+  document.getElementById('dash-leg').innerHTML = cpls.map((c, i) =>
+    `<span><span class="legdot" style="background:${colors[i]}"></span>${c.id}</span>`).join('');
+  if (dChart) dChart.destroy();
+  dChart = new Chart(document.getElementById('dashC').getContext('2d'), {
+    type: 'bar', data: { labels, datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { min: 0, max: 100, ticks: { callback: v => v + '', font: { size: 11 } }, grid: { color: 'rgba(0,0,0,.06)' } },
+        x: { ticks: { font: { size: 11 }, maxRotation: 30 }, grid: { display: false } }
+      }
+    }
+  });
+}
+
+// ===================== RENDER INPUT =====================
+function renderInput() {
+  let th = '<tr><th rowspan="2">NIM</th><th rowspan="2">Nama</th>';
+  cpmks.forEach(ck => {
+    const as = asms.filter(a => a.cpmk === ck.id);
+    th += `<th colspan="${as.length}" style="text-align:center;border-bottom:none;background:#E1F5EE;color:#085041">${ck.id} (${Math.round(ck.bk * 100)}%)</th>`;
+  });
+  th += `<th colspan="${cpmks.length}" style="text-align:center;border-bottom:none;background:#e6f1fb;color:#185fa5">Nilai CPMK</th></tr>`;
+  th += '<tr>';
+  asms.forEach(a => { th += `<th style="text-align:center">${a.nama}<br><span style="font-weight:400;font-size:10px;color:#aaa">${Math.round(a.bk * 100)}%</span></th>`; });
+  cpmks.forEach(ck => { th += `<th style="text-align:center;background:#f0f8ff;color:#185fa5">${ck.id}</th>`; });
+  th += '</tr>';
+  document.getElementById('input-head').innerHTML = th;
+
+  let rows = '';
+  mhss.forEach(m => {
+    const nc = calcCPMK(m.nim);
+    rows += `<tr><td style="color:#888;font-size:12px">${m.nim}</td><td style="font-weight:500;white-space:nowrap">${m.nama}</td>`;
+    asms.forEach(a => {
+      rows += `<td style="text-align:center"><input type="number" min="0" max="100" step="1" value="${Math.round(nd[m.nim][a.id] || 0)}" onchange="upd('${m.nim}','${a.id}',this.value)" id="inp-${m.nim}-${a.id}"></td>`;
+    });
+    cpmks.forEach(ck => {
+      const n = nc[ck.id];
+      rows += `<td style="text-align:center" id="cpmk-${m.nim}-${ck.id}"><span class="badge ${bc(n, TARGET_LULUS)}">${fmtN(n)}</span></td>`;
+    });
+    rows += '</tr>';
+  });
+  document.getElementById('input-body').innerHTML = rows;
+}
+
+// ===================== RENDER LAPORAN =====================
+function renderLap() {
+  const ach = classAch();
+  let html = '<thead><tr><th>NIM</th><th>Nama</th>';
+  cpls.forEach(c => html += `<th style="text-align:center">${c.id}</th>`);
+  html += '<th style="text-align:center">Nilai Akhir</th><th style="text-align:center">Grade</th></tr></thead><tbody>';
+
+  mhss.forEach(m => {
+    const nc = calcCPL(m.nim); const na = calcNA(m.nim);
+    html += `<tr><td style="color:#888;font-size:12px">${m.nim}</td><td style="font-weight:500;white-space:nowrap">${m.nama}</td>`;
+    cpls.forEach(c => { const n = nc[c.id]; html += `<td style="text-align:center"><span class="badge ${bc(n, TARGET_LULUS)}">${fmtN(n)}</span></td>`; });
+    html += `<td style="text-align:center;font-weight:600">${fmtN(na)}</td>`;
+    html += `<td style="text-align:center"><span class="badge ${bc(na, TARGET_LULUS)}">${grade(na)}</span></td></tr>`;
+  });
+
+  // Summary row
+  html += `<tr class="summary-row"><td colspan="2">Ketercapaian Kelas</td>`;
+  cpls.forEach(c => {
+    const p = ach[c.id];
+    html += `<td style="text-align:center"><span class="badge ${p >= TARGET_KLS ? 'badge-success' : 'badge-danger'}">${p}%</span></td>`;
+  });
+  html += `<td colspan="2" style="text-align:center;font-size:11px;color:#aaa">target ≥ ${TARGET_KLS}%</td></tr>`;
+  html += '</tbody>';
+  document.getElementById('lap-tbl').innerHTML = html;
+
+  // Chart 1: per mahasiswa
+  const colors = ['#1D9E75', '#378ADD', '#BA7517'];
+  const labels = mhss.map(m => m.nama.split(' ')[0]);
+  const datasets = cpls.map((c, i) => ({
+    label: c.id,
+    data: mhss.map(m => parseFloat(calcCPL(m.nim)[c.id].toFixed(1))),
+    backgroundColor: colors[i] + 'aa', borderColor: colors[i], borderWidth: 1.5, borderRadius: 3
+  }));
+  document.getElementById('lap-leg').innerHTML = cpls.map((c, i) =>
+    `<span><span class="legdot" style="background:${colors[i]}"></span>${c.id}</span>`).join('');
+  if (lChart) lChart.destroy();
+  lChart = new Chart(document.getElementById('lapC').getContext('2d'), {
+    type: 'bar', data: { labels, datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { min: 0, max: 100, ticks: { font: { size: 11 } }, grid: { color: 'rgba(0,0,0,.06)' } },
+        x: { ticks: { font: { size: 11 }, maxRotation: 30 }, grid: { display: false } }
+      }
+    }
+  });
+
+  // Chart 2: ketercapaian kelas
+  const achPcts = cpls.map(c => ach[c.id]);
+  if (achChart) achChart.destroy();
+  achChart = new Chart(document.getElementById('achC').getContext('2d'), {
+    type: 'bar',
+    data: {
+      labels: cpls.map(c => c.id),
+      datasets: [
+        { label: 'Ketercapaian (%)', data: achPcts, backgroundColor: achPcts.map(p => fc(p) + 'cc'), borderColor: achPcts.map(p => fc(p)), borderWidth: 1.5, borderRadius: 6 },
+        { label: 'Target', data: cpls.map(() => TARGET_KLS), type: 'line', borderColor: '#888', borderDash: [5, 3], borderWidth: 1.5, pointRadius: 0, fill: false }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ctx.raw + '%' } } },
+      scales: {
+        y: { min: 0, max: 100, ticks: { callback: v => v + '%', font: { size: 11 } }, grid: { color: 'rgba(0,0,0,.06)' } },
+        x: { ticks: { font: { size: 12 } }, grid: { display: false } }
+      }
+    }
+  });
+}
+
+// ===================== RENDER PETA =====================
+function renderPeta() {
+  let html = '';
+  cpmks.forEach(ck => {
+    const as = asms.filter(a => a.cpmk === ck.id);
+    const cplBadges = ck.map.map(m => `<span class="badge badge-info" style="margin-right:4px">${m.c} <span style="opacity:.7">(${Math.round(m.b * 100)}%)</span></span>`).join('');
+    const asBadges = as.map(a => `<span class="badge badge-neutral" style="margin-right:4px">${a.nama} <span style="opacity:.7">${Math.round(a.bk * 100)}%</span></span>`).join('');
+    html += `<div class="peta-card">
+      <div class="peta-header">
+        <span class="cpmk-badge">${ck.id}</span>
+        <div style="flex:1">
+          <p style="font-size:13px;font-weight:500;margin:0">${ck.desk}</p>
+          <p style="font-size:11px;color:#888;margin:3px 0 0">Bobot CPMK terhadap nilai akhir: <strong>${Math.round(ck.bk * 100)}%</strong></p>
+        </div>
+      </div>
+      <div style="margin-bottom:8px">
+        <span style="font-size:11px;color:#888;margin-right:8px">Kontribusi ke CPL:</span>${cplBadges}
+      </div>
+      <div class="divider">
+        <span style="font-size:11px;color:#888;margin-right:8px">Komponen penilaian:</span>
+        <div class="tag-row">${asBadges}</div>
+      </div>
+    </div>`;
+  });
+  document.getElementById('peta-wrap').innerHTML = html;
+
+  if (petaChart) petaChart.destroy();
+  petaChart = new Chart(document.getElementById('petaC').getContext('2d'), {
+    type: 'doughnut',
+    data: {
+      labels: cpmks.map(ck => ck.id + ' (' + Math.round(ck.bk * 100) + '%)'),
+      datasets: [{ data: cpmks.map(ck => Math.round(ck.bk * 100)), backgroundColor: ['#1D9E75cc', '#378ADDcc', '#BA7517cc', '#D85A30cc'], borderWidth: 2, borderColor: '#fff' }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'right', labels: { font: { size: 12 }, padding: 14 } } }
+    }
+  });
+}
+
+// ===================== EVENTS =====================
+function upd(nim, aid, val) {
+  nd[nim][aid] = Math.min(100, Math.max(0, parseFloat(val) || 0));
+  const nc = calcCPMK(nim);
+  cpmks.forEach(ck => {
+    const el = document.getElementById(`cpmk-${nim}-${ck.id}`);
+    if (el) {
+      const n = nc[ck.id];
+      el.innerHTML = `<span class="badge ${bc(n, TARGET_LULUS)}">${fmtN(n)}</span>`;
+    }
+  });
+}
+
+function recalc() { renderDash(); renderLap(); }
+
+function sw(name, el) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('p-' + name).classList.add('active');
+  if (el) el.classList.add('active');
+  if (name === 'dashboard') renderDash();
+  if (name === 'input') renderInput();
+  if (name === 'laporan') renderLap();
+  if (name === 'peta') renderPeta();
+}
+
+// Init
+renderDash();
+</script>
+</body>
+</html>
